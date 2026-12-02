@@ -1,0 +1,38 @@
+rules:
+  - id: book-title-in-sql
+    languages: [python]
+    message: Kitab adı SQL əmri kimi icra olunan mətnə daxil olur. Birinci arqumenti yoxlayın.
+    severity: ERROR
+    mode: taint
+    pattern-sources:
+      - pattern: params.get("title", ...)
+    pattern-sinks:
+      - patterns:
+          - pattern: $DB.execute($SQL, ...)
+          - focus-metavariable: $SQL
+
+  - id: predictable-pickup-token
+    languages: [python]
+    message: Təhvil kodunun yaradılmasında ümumi təyinatlı təsadüfi ədəd generatoru işlədilir.
+    severity: ERROR
+    patterns:
+      - pattern-inside: |
+          def make_pickup_token(...):
+              ...
+      - pattern: random.randbytes(...)
+
+  - id: pickup-token-in-log
+    languages: [python]
+    message: Kitabı təhvil almağa imkan verən məxfi kod tətbiqin jurnalına daxil olur.
+    severity: ERROR
+    mode: taint
+    pattern-sources:
+      - pattern: make_pickup_token()
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: logger.debug(..., $VALUE, ...)
+              - pattern: logger.info(..., $VALUE, ...)
+              - pattern: logger.warning(..., $VALUE, ...)
+              - pattern: logger.error(..., $VALUE, ...)
+          - focus-metavariable: $VALUE
